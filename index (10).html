@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>6-DOF Drone Team | SUAS 2026</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg:      #06060f;
+    --bg2:     #0d0d1c;
+    --bg3:     #11112a;
+    --purple:  #b84fc8;
+    --purple2: #8c31a1;
+    --text:    #f0eef5;
+    --muted:   #8a879e;
+    --border:  rgba(184,79,200,0.18);
+  }
+
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; overflow-x: hidden; }
+  a { text-decoration: none; color: inherit; }
+
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; display: flex; justify-content: space-between; align-items: center; padding: 0 2.5rem; height: 64px; background: rgba(6,6,15,0.88); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border); transition: all 0.3s ease; }
+  nav.scrolled { background: rgba(6,6,15,0.95); box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+  .nav-logo { display: flex; align-items: center; gap: 10px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+  .nav-logo img { width: 32px; }
+  .nav-links { display: flex; gap: 2px; }
+  .nav-links a { color: var(--muted); font-size: 13.5px; padding: 6px 14px; border-radius: 8px; transition: all 0.2s; }
+  .nav-links a:hover { color: white; background: rgba(255,255,255,0.06); }
+
+  /* HERO WITH DYNAMIC GRADIENT BACKGROUND */
+  .hero {
+    min-height: 100vh;
+    padding: 110px 24px 80px;
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .hero-dynamic-bg {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    height: 100%;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .hero-gradient-layer {
+    position: absolute;
+    width: 200%;
+    height: 200%;
+    top: -50%;
+    left: -50%;
+    background: 
+      radial-gradient(circle at 20% 30%, rgba(184,79,200,0.15) 0%, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(140,49,161,0.12) 0%, transparent 35%),
+      radial-gradient(circle at 50% 50%, rgba(184,79,200,0.08) 0%, transparent 50%);
+    animation: gradientFlow 20s ease-in-out infinite;
+  }
+
+  @keyframes gradientFlow {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    33% { transform: translate(-5%, 3%) rotate(1deg); }
+    66% { transform: translate(3%, -5%) rotate(-1deg); }
+  }
+
+  .hero-scan-lines {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(184,79,200,0.02) 2px,
+      rgba(184,79,200,0.02) 4px
+    );
+    opacity: 0.5;
+  }
+
+  .hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(6, 6, 15, 0.7);
+    z-index: 1;
+  }
+
+  .hero-bg {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 0.3;
+    z-index: 1;
+  }
+
+  .grid-line {
+    position: absolute;
+    background: linear-gradient(90deg, transparent, rgba(184,79,200,0.15), transparent);
+    animation: gridPulse 8s ease-in-out infinite;
+  }
+
+  .grid-line.h { width: 200%; height: 1px; left: -50%; }
+  .grid-line.v { width: 1px; height: 200%; top: -50%; }
+  @keyframes gridPulse { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.7; } }
+  
+  .particle {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: var(--purple);
+    border-radius: 50%;
+    opacity: 0.6;
+    animation: float 20s infinite ease-in-out;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0); opacity: 0.3; }
+    25% { transform: translate(100px, -50px); opacity: 0.8; }
+    50% { transform: translate(-80px, -100px); opacity: 0.4; }
+    75% { transform: translate(120px, -30px); opacity: 0.7; }
+  }
+
+  .hero-content { position: relative; z-index: 2; }
+  .hero-logo-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 20px; opacity: 0; animation: fadeInUp 1s ease forwards 0.2s; }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+  .hero-logo-img { width: 80px; height: 80px; opacity: 0.95; animation: logoGlow 3s ease-in-out infinite; }
+  @keyframes logoGlow { 0%, 100% { filter: drop-shadow(0 0 10px rgba(184,79,200,0.3)); } 50% { filter: drop-shadow(0 0 20px rgba(184,79,200,0.6)); } }
+  .hero-team-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: 0.5px; }
+  .hero-eyebrow { display: inline-block; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--purple); margin-bottom: 24px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; opacity: 0; animation: fadeInUp 1s ease forwards 0.4s; }
+  .hero h1 { font-family: 'Syne', sans-serif; font-size: 56px; font-weight: 800; line-height: 1.15; margin-bottom: 18px; letter-spacing: -1px; opacity: 0; animation: fadeInUp 1s ease forwards 0.6s; }
+  .hero-sub { font-size: 18px; color: var(--muted); max-width: 680px; margin: 0 auto 40px; line-height: 1.6; opacity: 0; animation: fadeInUp 1s ease forwards 0.8s; }
+  .hero-actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 60px; opacity: 0; animation: fadeInUp 1s ease forwards 1s; }
+
+  .btn { padding: 12px 28px; border-radius: 10px; font-size: 14px; font-weight: 500; transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; position: relative; overflow: hidden; }
+  .btn::before { content: ''; position: absolute; top: 50%; left: 50%; width: 0; height: 0; border-radius: 50%; background: rgba(255,255,255,0.1); transform: translate(-50%, -50%); transition: width 0.6s, height 0.6s; }
+  .btn:hover::before { width: 300px; height: 300px; }
+  .btn-primary { background: linear-gradient(135deg, var(--purple) 0%, var(--purple2) 100%); color: white; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(184,79,200,0.4); }
+  .btn-ghost { border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.05); border-color: var(--purple); transform: translateY(-2px); }
+
+  .hero-stats { display: flex; gap: 60px; justify-content: center; opacity: 0; animation: fadeInUp 1s ease forwards 1.2s; }
+  .stat { display: flex; flex-direction: column; align-items: center; }
+  .stat-num { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; color: var(--purple); }
+  .stat-lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+
+  /* HEXAGONAL ROTOR TIMER */
+  .countdown-section {
+    padding: 120px 24px;
+    background: linear-gradient(180deg, transparent 0%, rgba(138,49,161,0.04) 50%, transparent 100%);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .countdown-section::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(184,79,200,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .countdown-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .countdown-header {
+    margin-bottom: 70px;
+  }
+
+  .countdown-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .countdown-label::before,
+  .countdown-label::after {
+    content: '';
+    width: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), transparent);
+  }
+
+  .countdown-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 38px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 12px;
+    letter-spacing: -1px;
+  }
+
+  .countdown-subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+
+  /* Hexagonal rotor container */
+  .rotor-timer-container {
+    position: relative;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  /* Central hexagon system */
+  .rotor-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 180px;
+    height: 180px;
+    z-index: 1;
+  }
+
+  .hexagon-ring {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    animation: rotorSpin 8s linear infinite;
+  }
+
+  @keyframes rotorSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .hexagon-ring svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Timer blocks in hexagonal arrangement */
+  .countdown-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .timer-rotor-block {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Rotating blade segments */
+  .blade-segment {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    right: -2px;
+    bottom: -2px;
+    border-radius: 20px;
+    background: conic-gradient(
+      from 0deg,
+      transparent 0deg,
+      var(--purple) 60deg,
+      var(--purple2) 120deg,
+      transparent 180deg,
+      transparent 360deg
+    );
+    animation: bladeSpin 3s linear infinite;
+    opacity: 0.4;
+  }
+
+  @keyframes bladeSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .timer-rotor-block::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    background: var(--bg2);
+    border-radius: 19px;
+    z-index: 1;
+  }
+
+  .timer-rotor-block:hover {
+    transform: translateY(-8px);
+    border-color: var(--purple);
+    box-shadow: 0 16px 48px rgba(184,79,200,0.2);
+  }
+
+  .timer-rotor-block:hover .blade-segment {
+    animation-duration: 1.5s;
+    opacity: 0.7;
+  }
+
+  /* Flight telemetry corners */
+  .telemetry-corner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--purple);
+    opacity: 0.3;
+    z-index: 2;
+  }
+
+  .telemetry-corner.tl { top: 12px; left: 12px; border-right: none; border-bottom: none; }
+  .telemetry-corner.tr { top: 12px; right: 12px; border-left: none; border-bottom: none; }
+  .telemetry-corner.bl { bottom: 12px; left: 12px; border-right: none; border-top: none; }
+  .telemetry-corner.br { bottom: 12px; right: 12px; border-left: none; border-top: none; }
+
+  /* Number display */
+  .rotor-num-container {
+    position: relative;
+    height: 80px;
+    margin-bottom: 20px;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .rotor-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 68px;
+    font-weight: 800;
+    color: var(--purple);
+    line-height: 1;
+    letter-spacing: -3px;
+    text-shadow: 0 0 30px rgba(184,79,200,0.4);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+  }
+
+  /* Propeller transition effect */
+  .rotor-num.transitioning {
+    animation: propellerFlip 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes propellerFlip {
+    0% { transform: rotateX(0deg); opacity: 1; }
+    50% { transform: rotateX(90deg); opacity: 0.3; }
+    100% { transform: rotateX(0deg); opacity: 1; }
+  }
+
+  .rotor-unit {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    position: relative;
+    z-index: 2;
+  }
+
+  .rotor-unit::before {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 40px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--purple), transparent);
+    opacity: 0.5;
+  }
+
+  /* Orbital rings */
+  .orbit-ring {
+    position: absolute;
+    border: 1px solid rgba(184,79,200,0.15);
+    border-radius: 50%;
+    animation: orbitPulse 4s ease-in-out infinite;
+  }
+
+  @keyframes orbitPulse {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.05); }
+  }
+
+  .orbit-ring:nth-child(1) {
+    width: 400px;
+    height: 400px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .orbit-ring:nth-child(2) {
+    width: 600px;
+    height: 600px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation-delay: 0.5s;
+  }
+
+  /* VISION MISSION */
+  .vision-mission-section { padding: 120px 24px; position: relative; overflow: hidden; }
+  .vision-mission-section::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle at 30% 50%, rgba(138,49,161,0.06) 0%, transparent 60%); pointer-events: none; }
+  .vision-mission-wrap { max-width: 1200px; margin: 0 auto; position: relative; z-index: 2; }
+  .vm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 60px; }
+  .vm-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 20px; padding: 50px 40px; position: relative; overflow: hidden; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+  .vm-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, var(--purple), var(--purple2)); transform: scaleY(0); transform-origin: top; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+  .vm-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 80% 20%, rgba(184,79,200,0.08) 0%, transparent 60%); opacity: 0; transition: opacity 0.5s; }
+  .vm-card:hover::before { transform: scaleY(1); }
+  .vm-card:hover::after { opacity: 1; }
+  .vm-card:hover { transform: translateX(8px); border-color: var(--purple); background: var(--bg3); box-shadow: 0 12px 48px rgba(184,79,200,0.12); }
+  .vm-icon { width: 52px; height: 52px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, rgba(184,79,200,0.15), rgba(140,49,161,0.1)); border-radius: 14px; border: 1px solid var(--border); transition: all 0.4s; }
+  .vm-card:hover .vm-icon { transform: scale(1.1) rotate(5deg); background: linear-gradient(135deg, rgba(184,79,200,0.25), rgba(140,49,161,0.15)); border-color: var(--purple); }
+  .vm-icon svg { width: 28px; height: 28px; stroke: var(--purple); fill: none; stroke-width: 1.8; }
+  .vm-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--purple); margin-bottom: 16px; font-weight: 600; }
+  .vm-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; margin-bottom: 20px; line-height: 1.3; }
+  .vm-text { font-size: 15px; color: var(--muted); line-height: 1.8; }
+
+  /* CORE VALUES */
+  .values-section { padding: 120px 24px; background: linear-gradient(180deg, transparent 0%, rgba(138,49,161,0.03) 50%, transparent 100%); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); position: relative; }
+  .values-wrap { max-width: 1200px; margin: 0 auto; text-align: center; }
+  .section-label { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--purple); margin-bottom: 16px; padding: 6px 14px; border: 1px solid var(--border); border-radius: 20px; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; line-height: 1.2; margin-bottom: 16px; letter-spacing: -0.5px; }
+  .section-sub { font-size: 17px; color: var(--muted); max-width: 700px; margin: 0 auto 80px; line-height: 1.6; }
+  .values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 60px; }
+  .value-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 36px 30px; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; cursor: pointer; }
+  .value-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--purple), var(--purple2)); transform: scaleX(0); transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+  .value-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(184,79,200,0.1) 0%, transparent 70%); opacity: 0; transition: opacity 0.4s; }
+  .value-card:hover::before { transform: scaleX(1); }
+  .value-card:hover::after { opacity: 1; }
+  .value-card:hover { transform: translateY(-8px); border-color: var(--purple); background: var(--bg3); box-shadow: 0 12px 40px rgba(184,79,200,0.15); }
+  .value-num { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; letter-spacing: 1px; color: rgba(184,79,200,0.5); margin-bottom: 16px; }
+  .value-title { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 700; margin-bottom: 14px; transition: all 0.3s; }
+  .value-card:hover .value-title { color: var(--purple); }
+  .value-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+
+  /* 6DOF CONVERGENCE */
+  .dof-visual-section { padding: 120px 24px; position: relative; overflow: hidden; }
+  .dof-visual-section::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(circle at 70% 50%, rgba(138,49,161,0.08) 0%, transparent 50%); pointer-events: none; }
+  .dof-visual-wrap { max-width: 1200px; margin: 0 auto; text-align: center; position: relative; z-index: 2; }
+  .convergence-container { position: relative; width: 100%; max-width: 900px; height: 600px; margin: 0 auto 80px; }
+  #convergence-canvas { width: 100%; height: 100%; }
+  .system-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; max-width: 1100px; margin: 0 auto; }
+  .system-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 32px 28px; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; cursor: pointer; }
+  .system-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--purple) 0%, var(--purple2) 100%); transform: scaleX(0); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+  .system-card::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(184,79,200,0.1) 0%, transparent 70%); opacity: 0; transition: opacity 0.4s; }
+  .system-card:hover::before { transform: scaleX(1); }
+  .system-card:hover::after { opacity: 1; }
+  .system-card:hover { transform: translateY(-8px); border-color: var(--purple); background: var(--bg3); box-shadow: 0 12px 40px rgba(184,79,200,0.15); }
+  .system-num { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 800; letter-spacing: 1px; color: var(--purple); margin-bottom: 12px; transition: all 0.3s; }
+  .system-card:hover .system-num { transform: translateX(4px); }
+  .system-label { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 12px; color: var(--text); transition: all 0.3s; }
+  .system-card:hover .system-label { color: var(--purple); }
+  .system-desc { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  /* MISSION SECTION */
+  section { padding: 100px 24px; max-width: 1200px; margin: 0 auto; position: relative; }
+  .mission-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 50px; }
+  .mission-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 32px 26px; transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden; }
+  .mission-card::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--purple), var(--purple2)); transform: scaleX(0); transform-origin: left; transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+  .mission-card:hover::before { transform: scaleX(1); }
+  .mission-card:hover { transform: translateY(-6px); border-color: var(--purple); background: var(--bg3); box-shadow: 0 8px 32px rgba(184,79,200,0.12); }
+  .mission-icon { width: 44px; height: 44px; margin-bottom: 20px; opacity: 0.85; transition: all 0.4s; }
+  .mission-card:hover .mission-icon { opacity: 1; transform: scale(1.1) rotate(5deg); }
+  .mission-icon svg { width: 100%; height: 100%; fill: none; stroke: var(--purple); stroke-width: 1.5; }
+  .mission-card h3 { font-family: 'Syne', sans-serif; font-size: 19px; font-weight: 700; margin-bottom: 12px; transition: all 0.3s; }
+  .mission-card:hover h3 { color: var(--purple); }
+  .mission-card p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+
+  footer { border-top: 1px solid var(--border); padding: 60px 24px 40px; background: var(--bg2); }
+  .footer-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px; margin-bottom: 40px; }
+  .footer-brand { display: flex; align-items: center; gap: 10px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+  .footer-brand img { width: 28px; }
+  .footer-desc { font-size: 13px; color: var(--muted); line-height: 1.6; max-width: 320px; }
+  .footer-col h5 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; color: var(--text); }
+  .footer-col a { display: block; font-size: 13px; color: var(--muted); margin-bottom: 10px; transition: all 0.2s; }
+  .footer-col a:hover { color: var(--purple); transform: translateX(4px); }
+  .footer-bottom { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding-top: 28px; border-top: 1px solid var(--border); }
+  .footer-bottom-logo { display: flex; align-items: center; gap: 10px; font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; }
+  .footer-bottom-logo img { width: 30px; }
+  .footer-copy { color: var(--muted); font-size: 12px; }
+
+  .reveal { opacity: 0; transform: translateY(40px); transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-slide-left { opacity: 0; transform: translateX(-40px); }
+  .reveal-slide-left.visible { opacity: 1; transform: translateX(0); }
+  .reveal-scale { opacity: 0; transform: scale(0.95); }
+  .reveal-scale.visible { opacity: 1; transform: scale(1); }
+
+  @media (max-width: 1100px) { .vm-grid { grid-template-columns: 1fr; } .values-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) { .system-grid { grid-template-columns: repeat(2, 1fr); } .mission-grid { grid-template-columns: 1fr 1fr; } .footer-inner { grid-template-columns: 1fr 1fr; } .hero h1 { font-size: 42px; } .countdown-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { nav { padding: 0 1rem; } .hero h1 { font-size: 32px; } .system-grid, .mission-grid, .values-grid, .footer-inner { grid-template-columns: 1fr; } .hero-stats { flex-wrap: wrap; gap: 30px; } .countdown-grid { grid-template-columns: 1fr; gap: 24px; } .timer-rotor-block { padding: 32px 20px; } .rotor-num { font-size: 56px; } }
+</style>
+</head>
+<body>
+
+<nav id="mainNav">
+  <div class="nav-logo"><img src="logo.png" alt="6-DOF Drone">6-DOF Drone Team</div>
+  <div class="nav-links"><a href="index.html">Home</a><a href="vehicle.html">Vehicle</a><a href="team.html">Team</a><a href="blog.html">Blog</a><a href="sponsors.html">Sponsors</a></div>
+</nav>
+
+<div class="hero">
+  <div class="hero-dynamic-bg">
+    <div class="hero-gradient-layer"></div>
+    <div class="hero-scan-lines"></div>
+    <div class="hero-overlay"></div>
+  </div>
+
+  <div class="hero-bg" id="heroBg"></div>
+  
+  <div class="hero-content">
+    <div class="hero-logo-wrap">
+      <img src="logo.png" alt="6-DOF Drone Team Logo" class="hero-logo-img">
+      <div class="hero-team-name">6-DOF Drone Team</div>
+    </div>
+    <a class="hero-eyebrow" href="https://suas-competition.org" target="_blank" rel="noopener">SUAS Competition 2026 — KFUPM ↗</a>
+    <h1>Six degrees of freedom.<br>One controlled outcome.</h1>
+    <p class="hero-sub">Six independent systems working as one. Every axis matters. Full integration. Complete control.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="vehicle.html">Explore the System</a>
+      <a class="btn btn-ghost" href="team.html">Meet the Team</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">15</div><div class="stat-lbl">Members</div></div>
+      <div class="stat"><div class="stat-num">6</div><div class="stat-lbl">Subsystems</div></div>
+      <div class="stat"><div class="stat-num">1</div><div class="stat-lbl">Mission</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HEXAGONAL ROTOR TIMER -->
+<div class="countdown-section">
+  <div class="orbit-ring"></div>
+  <div class="orbit-ring"></div>
+  
+  <div class="countdown-wrap reveal">
+    <div class="countdown-header">
+      <div class="countdown-label"><span>Flight Systems Mission Clock</span></div>
+      <div class="countdown-title">SUAS 2026</div>
+      <div class="countdown-subtitle">Autonomous Competition · September 14, 2026</div>
+    </div>
+    
+    <div class="rotor-timer-container">
+      <div class="rotor-core">
+        <div class="hexagon-ring">
+          <svg viewBox="0 0 100 100">
+            <polygon points="50,5 90,25 90,75 50,95 10,75 10,25" 
+                     fill="none" 
+                     stroke="rgba(184,79,200,0.3)" 
+                     stroke-width="0.5"/>
+            <polygon points="50,15 80,30 80,70 50,85 20,70 20,30" 
+                     fill="none" 
+                     stroke="rgba(184,79,200,0.2)" 
+                     stroke-width="0.5"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="countdown-grid">
+        <div class="timer-rotor-block">
+          <div class="blade-segment"></div>
+          <div class="telemetry-corner tl"></div>
+          <div class="telemetry-corner tr"></div>
+          <div class="telemetry-corner bl"></div>
+          <div class="telemetry-corner br"></div>
+          <div class="rotor-num-container">
+            <div class="rotor-num" id="days">000</div>
+          </div>
+          <div class="rotor-unit">Days</div>
+        </div>
+        
+        <div class="timer-rotor-block">
+          <div class="blade-segment"></div>
+          <div class="telemetry-corner tl"></div>
+          <div class="telemetry-corner tr"></div>
+          <div class="telemetry-corner bl"></div>
+          <div class="telemetry-corner br"></div>
+          <div class="rotor-num-container">
+            <div class="rotor-num" id="hours">00</div>
+          </div>
+          <div class="rotor-unit">Hours</div>
+        </div>
+        
+        <div class="timer-rotor-block">
+          <div class="blade-segment"></div>
+          <div class="telemetry-corner tl"></div>
+          <div class="telemetry-corner tr"></div>
+          <div class="telemetry-corner bl"></div>
+          <div class="telemetry-corner br"></div>
+          <div class="rotor-num-container">
+            <div class="rotor-num" id="minutes">00</div>
+          </div>
+          <div class="rotor-unit">Minutes</div>
+        </div>
+        
+        <div class="timer-rotor-block">
+          <div class="blade-segment"></div>
+          <div class="telemetry-corner tl"></div>
+          <div class="telemetry-corner tr"></div>
+          <div class="telemetry-corner bl"></div>
+          <div class="telemetry-corner br"></div>
+          <div class="rotor-num-container">
+            <div class="rotor-num" id="seconds">00</div>
+          </div>
+          <div class="rotor-unit">Seconds</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="vision-mission-section">
+  <div class="vision-mission-wrap">
+    <div class="section-label reveal">Purpose & Direction</div>
+    <h2 class="section-title reveal">Vision and Mission</h2>
+    <div class="vm-grid">
+      <div class="vm-card reveal-slide-left">
+        <div class="vm-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+        <div class="vm-label">Vision</div>
+        <h3 class="vm-title">Advancing Saudi Aerospace</h3>
+        <p class="vm-text">To contribute to a future where autonomous aerial systems are developed locally, engineered with discipline, and deployed with purpose, advancing Saudi Arabia's role in aerospace and autonomous technologies through coordinated, system-level innovation.</p>
+      </div>
+      <div class="vm-card reveal">
+        <div class="vm-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+        <div class="vm-label">Mission</div>
+        <h3 class="vm-title">Engineering Real Systems</h3>
+        <p class="vm-text">To design and validate a fully integrated UAV system by aligning six independent subsystems into one coordinated architecture, applying rigorous engineering, prioritizing reliability and safety, and developing engineers capable of building real-world aerospace systems beyond the competition.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="values-section">
+  <div class="values-wrap">
+    <div class="section-label reveal">Engineering Culture</div>
+    <h2 class="section-title reveal">Core Values</h2>
+    <p class="section-sub reveal">Six principles. One culture.</p>
+    <div class="values-grid">
+      <div class="value-card reveal"><div class="value-num">01</div><h3 class="value-title">System-First Engineering</h3><p class="value-desc">No component exists in isolation. Every decision evaluated for system-level impact. Integration drives design.</p></div>
+      <div class="value-card reveal"><div class="value-num">02</div><h3 class="value-title">Coordinated Execution</h3><p class="value-desc">Six subsystems operating as one. Synchronized timelines. Shared accountability. Full coordination required.</p></div>
+      <div class="value-card reveal"><div class="value-num">03</div><h3 class="value-title">Engineering Discipline</h3><p class="value-desc">Analysis before action. Documentation before deployment. Testing before trust. Rigor in every phase.</p></div>
+      <div class="value-card reveal"><div class="value-num">04</div><h3 class="value-title">Safety by Design</h3><p class="value-desc">Failsafe mechanisms integrated from day one. Flight termination. Return-to-home. Power redundancy. No shortcuts on safety.</p></div>
+      <div class="value-card reveal"><div class="value-num">05</div><h3 class="value-title">Purposeful Innovation</h3><p class="value-desc">Technology serves mission objectives. Innovation aligned with national goals. Advancement with responsibility.</p></div>
+      <div class="value-card reveal"><div class="value-num">06</div><h3 class="value-title">Local Capability Development</h3><p class="value-desc">Building expertise domestically. Training engineers who design systems, not just operate them. Contribution to Vision 2030.</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="dof-visual-section">
+  <div class="dof-visual-wrap">
+    <div class="section-label reveal">System Architecture</div>
+    <h2 class="section-title reveal">Six independent systems.<br>One unified vehicle.</h2>
+    <p class="section-sub reveal">No subsystem operates alone. Every component depends on every other. Failure in one grounds the entire system.</p>
+    <div class="convergence-container reveal-scale"><svg id="convergence-canvas" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div class="system-grid">
+      <div class="system-card reveal"><div class="system-num">SYSTEM 01</div><div class="system-label">AI / Perception</div><div class="system-desc">Vision and detection. Real-time object classification and tracking. Onboard processing.</div></div>
+      <div class="system-card reveal"><div class="system-num">SYSTEM 02</div><div class="system-label">GNC</div><div class="system-desc">Guidance, navigation, control. Flight path planning and autonomous execution.</div></div>
+      <div class="system-card reveal"><div class="system-num">SYSTEM 03</div><div class="system-label">Avionics</div><div class="system-desc">Electronics, power distribution, sensor integration across the vehicle.</div></div>
+      <div class="system-card reveal"><div class="system-num">SYSTEM 04</div><div class="system-label">Airframe</div><div class="system-desc">Structural design, mechanical integration, payload deployment systems.</div></div>
+      <div class="system-card reveal"><div class="system-num">SYSTEM 05</div><div class="system-label">Logistics</div><div class="system-desc">Coordination, scheduling, resource management. System-level planning.</div></div>
+      <div class="system-card reveal"><div class="system-num">SYSTEM 06</div><div class="system-label">Documentation</div><div class="system-desc">Technical reports, web presence, media. External interface.</div></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="section-label reveal">Integration Philosophy</div>
+  <h2 class="section-title reveal">No subsystem<br>operates alone.</h2>
+  <p class="section-sub reveal">Every axis depends on every other. A failure in one dimension grounds the entire system.</p>
+  <div class="mission-grid">
+    <div class="mission-card reveal"><div class="mission-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div><h3>System Integration</h3><p>Six subsystems operating as one. Every component tightly coupled. Full coordination required.</p></div>
+    <div class="mission-card reveal"><div class="mission-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><path d="M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12"/></svg></div><h3>Precision Control</h3><p>Centimeter-level positioning. Real-time processing. Sub-meter payload accuracy.</p></div>
+    <div class="mission-card reveal"><div class="mission-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div><h3>Complete Autonomy</h3><p>Onboard decision-making. No ground substitutes. All computation in flight.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div><div class="footer-brand"><img src="logo.png" alt="6-DOF Drone">6-DOF Drone Team</div><p class="footer-desc">An autonomous UAV team from KFUPM competing in the 2026 Student Unmanned Aerial Systems (SUAS) competition. Six degrees of freedom. One integrated system.</p></div>
+    <div class="footer-col"><h5>Navigate</h5><a href="index.html">Home</a><a href="vehicle.html">Vehicle</a><a href="team.html">Team</a><a href="blog.html">Blog</a><a href="sponsors.html">Sponsors</a></div>
+    <div class="footer-col"><h5>Six Subsystems</h5><a href="team.html#ai">AI / Perception</a><a href="team.html#gnc">GNC</a><a href="team.html#avionics">Avionics</a><a href="team.html#airframe">Airframe</a><a href="team.html#logistics">Logistics</a><a href="team.html#documentation">Documentation</a></div>
+    <div class="footer-col"><h5>Competition</h5><a href="https://suas-competition.org" target="_blank">SUAS Official Site ↗</a><a href="https://robonation.gitbook.io/suas-resources/2026-team-handbook" target="_blank">2026 Handbook ↗</a><a href="https://robonation.org/programs/suas/" target="_blank">RoboNation SUAS ↗</a></div>
+  </div>
+  <div class="footer-bottom"><div class="footer-bottom-logo"><img src="logo.png" alt="6-DOF Drone">6-DOF Drone Team</div><span class="footer-copy">© 2026 6-DOF Drone Team — KFUPM · SUAS Competition</span></div>
+</footer>
+
+<script>
+window.addEventListener('scroll', () => { document.getElementById('mainNav').classList.toggle('scrolled', window.scrollY > 50); });
+
+// ROTOR COUNTDOWN WITH PROPELLER TRANSITIONS
+function updateCountdown() {
+  const targetDate = new Date('September 14, 2026 00:00:00').getTime();
+  const now = new Date().getTime();
+  const distance = targetDate - now;
+  
+  const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+  
+  const updateWithTransition = (id, value, padding) => {
+    const element = document.getElementById(id);
+    const newValue = String(value).padStart(padding, '0');
+    if (element.textContent !== newValue) {
+      element.classList.add('transitioning');
+      setTimeout(() => {
+        element.textContent = newValue;
+        element.classList.remove('transitioning');
+      }, 300);
+    }
+  };
+  
+  updateWithTransition('days', days, 3);
+  updateWithTransition('hours', hours, 2);
+  updateWithTransition('minutes', minutes, 2);
+  updateWithTransition('seconds', seconds, 2);
+  
+  if (distance < 0) {
+    ['days', 'hours', 'minutes', 'seconds'].forEach(id => {
+      document.getElementById(id).textContent = id === 'days' ? '000' : '00';
+    });
+  }
+}
+
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+function initHeroBackground() {
+  const bg = document.getElementById('heroBg');
+  for (let i = 0; i < 8; i++) { const hLine = document.createElement('div'); hLine.className = 'grid-line h'; hLine.style.top = `${i * 15}%`; hLine.style.animationDelay = `${i * 0.3}s`; bg.appendChild(hLine); }
+  for (let i = 0; i < 8; i++) { const vLine = document.createElement('div'); vLine.className = 'grid-line v'; vLine.style.left = `${i * 15}%`; vLine.style.animationDelay = `${i * 0.4}s`; bg.appendChild(vLine); }
+  for (let i = 0; i < 20; i++) { const particle = document.createElement('div'); particle.className = 'particle'; particle.style.left = `${Math.random() * 100}%`; particle.style.top = `${Math.random() * 100}%`; particle.style.animationDuration = `${15 + Math.random() * 10}s`; particle.style.animationDelay = `${Math.random() * 5}s`; bg.appendChild(particle); }
+}
+
+class ConvergenceSystem {
+  constructor(svgId) {
+    this.svg = document.getElementById(svgId);
+    this.width = 900; this.height = 600;
+    this.center = { x: this.width / 2, y: this.height / 2 };
+    this.time = 0;
+    this.nodes = [
+      { id: 0, label: 'AI/PERCEPTION', color: '#b84fc8', phase: 0 },
+      { id: 1, label: 'GNC', color: '#a855c0', phase: Math.PI / 3 },
+      { id: 2, label: 'AVIONICS', color: '#9c3fb8', phase: 2 * Math.PI / 3 },
+      { id: 3, label: 'AIRFRAME', color: '#8c31a1', phase: Math.PI },
+      { id: 4, label: 'LOGISTICS', color: '#7e2a92', phase: 4 * Math.PI / 3 },
+      { id: 5, label: 'DOCUMENTATION', color: '#702383', phase: 5 * Math.PI / 3 }
+    ];
+    this.init();
+  }
+  init() {
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    const centerGrad = document.createElementNS('http://www.w3.org/2000/svg', 'radialGradient');
+    centerGrad.setAttribute('id', 'centerGlow');
+    centerGrad.innerHTML = `<stop offset="0%" style="stop-color:#b84fc8;stop-opacity:0.4" /><stop offset="100%" style="stop-color:#8c31a1;stop-opacity:0.1" />`;
+    defs.appendChild(centerGrad);
+    this.svg.appendChild(defs);
+    this.core = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    this.core.setAttribute('cx', this.center.x); this.core.setAttribute('cy', this.center.y); this.core.setAttribute('r', '60'); this.core.setAttribute('fill', 'url(#centerGlow)');
+    this.svg.appendChild(this.core);
+    this.pulseRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    this.pulseRing.setAttribute('cx', this.center.x); this.pulseRing.setAttribute('cy', this.center.y); this.pulseRing.setAttribute('r', '35'); this.pulseRing.setAttribute('fill', 'none'); this.pulseRing.setAttribute('stroke', '#b84fc8'); this.pulseRing.setAttribute('stroke-width', '2'); this.pulseRing.setAttribute('opacity', '0.6');
+    this.svg.appendChild(this.pulseRing);
+    this.connections = [];
+    this.nodes.forEach(node => { const line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); line.setAttribute('stroke', node.color); line.setAttribute('stroke-width', '1.5'); line.setAttribute('opacity', '0.3'); this.svg.appendChild(line); this.connections.push(line); });
+    this.nodeElements = [];
+    this.nodes.forEach(node => {
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('r', '22'); circle.setAttribute('fill', node.color); circle.setAttribute('opacity', '0.7');
+      const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      ring.setAttribute('r', '26'); ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', node.color); ring.setAttribute('stroke-width', '2'); ring.setAttribute('opacity', '0.4');
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      text.setAttribute('text-anchor', 'middle'); text.setAttribute('dy', '45'); text.setAttribute('font-family', 'Syne, sans-serif'); text.setAttribute('font-size', '11'); text.setAttribute('font-weight', '700'); text.setAttribute('fill', node.color);
+      text.textContent = node.label;
+      group.appendChild(ring); group.appendChild(circle); group.appendChild(text);
+      this.svg.appendChild(group);
+      this.nodeElements.push({ group, circle, ring });
+    });
+    this.animate();
+  }
+  animate() {
+    this.time += 0.015;
+    const pulseScale = 1 + Math.sin(this.time * 2) * 0.15;
+    this.pulseRing.setAttribute('r', 35 * pulseScale);
+    this.pulseRing.setAttribute('opacity', 0.4 + Math.sin(this.time * 2) * 0.2);
+    this.nodes.forEach((node, i) => {
+      const convergence = (Math.sin(this.time * 0.5) + 1) / 2;
+      const orbitRadius = 220 - (convergence * 60);
+      const angle = node.phase + this.time * 0.3;
+      const x = this.center.x + Math.cos(angle) * orbitRadius;
+      const y = this.center.y + Math.sin(angle) * orbitRadius;
+      this.nodeElements[i].group.setAttribute('transform', `translate(${x}, ${y})`);
+      const nodePulse = 1 + Math.sin(this.time * 3 + node.phase) * 0.1;
+      this.nodeElements[i].circle.setAttribute('r', 22 * nodePulse);
+      this.nodeElements[i].ring.setAttribute('r', 26 * nodePulse);
+      this.connections[i].setAttribute('x1', this.center.x); this.connections[i].setAttribute('y1', this.center.y); this.connections[i].setAttribute('x2', x); this.connections[i].setAttribute('y2', y);
+      this.connections[i].setAttribute('opacity', 0.2 + convergence * 0.4);
+    });
+    requestAnimationFrame(() => this.animate());
+  }
+}
+
+function initScrollReveal() {
+  const reveals = document.querySelectorAll('.reveal, .reveal-slide-left, .reveal-scale');
+  const observer = new IntersectionObserver((entries) => { entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } }); }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+  reveals.forEach(el => observer.observe(el));
+}
+
+document.addEventListener('DOMContentLoaded', () => { initHeroBackground(); new ConvergenceSystem('convergence-canvas'); initScrollReveal(); });
+</script>
+
+</body>
+</html>
